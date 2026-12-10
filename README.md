@@ -105,6 +105,7 @@ Culverin downloads the source archive of the exact commit the page shows and cou
 
 - **Code** is every file in a language Tokei recognizes, split into code, comments, and blanks.
 - **Text** is prose in Markdown, MDX, Djot, and plain text files, including README, LICENSE, and CHANGELOG files without an extension. It is not added to code lines.
+- **Media** is images, video, audio, and fonts, listed by type with file counts and sizes. SVG files are media, not code.
 - **Other files** are files Culverin does not recognize as a language, grouped by extension. They are not added to code or text lines.
 - **Files** and **Size** cover every file at the commit, including ignored and binary files. Size excludes Git history.
 

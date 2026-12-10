@@ -261,7 +261,7 @@ export function resultView(
       label,
       title: label,
       name: row.extension,
-      value: count(row.files),
+      value: fileCount(row.files),
       share: percent,
       detail: mediaSize(row),
     };

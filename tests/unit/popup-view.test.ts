@@ -302,9 +302,9 @@ test("lists media by files with sizes and keeps Git LFS files out of them", () =
   expect(
     view.mediaRows.map((row) => [row.name, row.value, row.detail, row.share]),
   ).toEqual([
-    [".png", "1,200", "2 MiB", 80],
-    [".svg", "299", "1 KiB", (299 / 1500) * 100],
-    [".mp4", "1", "Git LFS", (1 / 1500) * 100],
+    [".png", "1,200 files", "2 MiB", 80],
+    [".svg", "299 files", "1 KiB", (299 / 1500) * 100],
+    [".mp4", "1 file", "Git LFS", (1 / 1500) * 100],
   ]);
   expect(view.mediaRows[1]?.label).toBe(
     ".svg: 299 files (19.9% of media files), 1,024 bytes, not including 9 stored in Git LFS",
@@ -319,7 +319,7 @@ test("lists media by files with sizes and keeps Git LFS files out of them", () =
     sizes: "decimal",
   });
   expect(compact.mediaRows[0]).toMatchObject({
-    value: "1.2K",
+    value: "1.2K files",
     detail: "2.1 MB",
     label: view.mediaRows[0]?.label,
   });

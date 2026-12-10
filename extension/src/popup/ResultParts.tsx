@@ -219,20 +219,6 @@ export function Details({
             kind="text"
           ></ResultSection>
         )}
-        {result && result.otherRows.length > 0 && (
-          <ResultSection
-            title="Other files"
-            titleTip="Not recognized as a programming or text language. Their lines aren't included in code or text lines."
-            summary={result.otherSummary}
-            summaryTitle={result.otherSummaryTitle}
-            summaryId="other-summary"
-            rows={result.otherRows}
-            label="Other files by lines"
-            moreLabel="More other files by lines"
-            id="more-other-files"
-            kind="other"
-          ></ResultSection>
-        )}
         {result && result.mediaRows.length > 0 && (
           <ResultSection
             title="Media"
@@ -245,6 +231,20 @@ export function Details({
             moreLabel="More media by files"
             id="more-media"
             kind="media"
+          ></ResultSection>
+        )}
+        {result && result.otherRows.length > 0 && (
+          <ResultSection
+            title="Other files"
+            titleTip="Not recognized as a programming or text language. Their lines aren't included in code or text lines."
+            summary={result.otherSummary}
+            summaryTitle={result.otherSummaryTitle}
+            summaryId="other-summary"
+            rows={result.otherRows}
+            label="Other files by lines"
+            moreLabel="More other files by lines"
+            id="more-other-files"
+            kind="other"
           ></ResultSection>
         )}
         {result?.noLanguages && (

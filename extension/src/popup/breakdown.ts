@@ -1,9 +1,9 @@
 import { languageColorStyle } from "../appearance/language-palette";
 
-export type BreakdownKind = "code" | "text" | "other";
+export type BreakdownKind = "code" | "text" | "other" | "media";
 
 export function breakdownColor(kind: BreakdownKind, name: string) {
-  if (kind === "other")
+  if (kind === "other" || kind === "media")
     return { row: {}, swatch: false, fill: "bg-control" } as const;
   return {
     row: {

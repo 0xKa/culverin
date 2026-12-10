@@ -1,14 +1,15 @@
 use crate::file::{
-    FileAnalysis, MAX_FILE, MAX_OTHER_EXTENSIONS, merge_rows, other_extension, physical_lines,
+    FileAnalysis, MAX_FILE, MAX_OTHER_EXTENSIONS, is_lfs_pointer, merge_rows, other_extension,
+    physical_lines,
 };
 use crate::model::{
-    AnalysisResult, Classification, Counts, Coverage, Engine, LanguageCounts, OtherExtension,
-    OtherFiles, OversizedFile, Totals,
+    AnalysisResult, Classification, Counts, Coverage, Engine, LanguageCounts, MediaExtension,
+    OtherExtension, OtherFiles, OversizedFile, Totals,
 };
 use crate::rules::{RULES_VERSION, Rules};
 
 const COVERAGE_VERSION: &str = "2";
-const WRAPPER_VERSION: &str = "4";
+const WRAPPER_VERSION: &str = "5";
 pub(crate) const MAX_OVERSIZED_FILES: usize = 256;
 use std::collections::BTreeMap;
 
@@ -17,6 +18,7 @@ pub struct CounterAnalyzer {
     hash: String,
     languages: BTreeMap<String, LanguageCounts>,
     others: BTreeMap<String, (u64, u64)>,
+    media: BTreeMap<String, MediaExtension>,
     coverage: Coverage,
 }
 
@@ -27,6 +29,7 @@ impl CounterAnalyzer {
             "excluded_by_rule",
             "unsupported_language",
             "binary_content",
+            "media_file",
             "oversized_source",
             "unsupported_notebook",
         ]
@@ -38,6 +41,7 @@ impl CounterAnalyzer {
             hash,
             languages: BTreeMap::new(),
             others: BTreeMap::new(),
+            media: BTreeMap::new(),
             coverage: Coverage {
                 regular_files: 0,
                 counted_files: 0,
@@ -70,6 +74,9 @@ impl CounterAnalyzer {
             self.record_skip(classification.kind)?;
             if classification.kind == "oversized_source" {
                 self.record_oversized(path, bytes.len() as u64);
+            }
+            if classification.kind == "media_file" {
+                self.record_media(path, bytes, bytes.len() as u64)?;
             }
             return Ok(classification);
         }
@@ -118,6 +125,9 @@ impl CounterAnalyzer {
         if reason == "oversized_source" {
             self.record_oversized(path, size);
         }
+        if reason == "media_file" {
+            self.record_media(path, prefix, size)?;
+        }
         Ok(())
     }
     pub fn skip_other(
@@ -158,6 +168,25 @@ impl CounterAnalyzer {
             kind,
             language: None,
         })
+    }
+    fn record_media(&mut self, path: &str, prefix: &[u8], size: u64) -> Result<(), String> {
+        let extension = other_extension(path);
+        let entry = self
+            .media
+            .entry(extension.clone())
+            .or_insert(MediaExtension {
+                extension,
+                files: 0,
+                bytes: 0,
+                lfs_files: 0,
+            });
+        entry.files = entry.files.checked_add(1).ok_or("counter overflow")?;
+        if is_lfs_pointer(prefix, size) {
+            entry.lfs_files = entry.lfs_files.checked_add(1).ok_or("counter overflow")?;
+        } else {
+            entry.bytes = entry.bytes.checked_add(size).ok_or("counter overflow")?;
+        }
+        Ok(())
     }
     fn record_file(&mut self, size: u64) -> Result<(), String> {
         self.coverage.regular_files = self
@@ -270,6 +299,13 @@ impl CounterAnalyzer {
             .len()
             .saturating_sub(MAX_OTHER_EXTENSIONS) as u64;
         other_files.extensions.truncate(MAX_OTHER_EXTENSIONS);
+        let mut media_files: Vec<_> = self.media.into_values().collect();
+        media_files.sort_by(|a, b| {
+            b.files
+                .cmp(&a.files)
+                .then(b.bytes.cmp(&a.bytes))
+                .then(a.extension.cmp(&b.extension))
+        });
         Ok(AnalysisResult {
             schema_version: 2,
             repository: BTreeMap::from([("id".into(), self.rules.repository_id)]),
@@ -286,6 +322,7 @@ impl CounterAnalyzer {
             totals: Totals { files, counts },
             languages: self.languages.into_values().collect(),
             other_files,
+            media_files,
             coverage: self.coverage,
         })
     }

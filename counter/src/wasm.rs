@@ -3,7 +3,7 @@ use wasm_bindgen::prelude::*;
 
 #[wasm_bindgen]
 pub fn counter_metadata() -> String {
-    "{\"name\":\"tokei\",\"version\":\"15.0.0\",\"wrapperVersion\":\"4\"}".into()
+    "{\"name\":\"tokei\",\"version\":\"15.0.0\",\"wrapperVersion\":\"5\"}".into()
 }
 
 #[wasm_bindgen]

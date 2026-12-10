@@ -233,6 +233,20 @@ export function Details({
             kind="other"
           ></ResultSection>
         )}
+        {result && result.mediaRows.length > 0 && (
+          <ResultSection
+            title="Media"
+            titleTip="Images, video, audio, and fonts, recognized by extension. SVG files are listed here and aren't included in code lines."
+            summary={result.mediaSummary}
+            summaryTitle={result.mediaSummaryTitle}
+            summaryId="media-summary"
+            rows={result.mediaRows}
+            label="Media by files"
+            moreLabel="More media by files"
+            id="more-media"
+            kind="media"
+          ></ResultSection>
+        )}
         {result?.noLanguages && (
           <p className="text-muted m-0 mt-3 text-xs">{result.noLanguages}</p>
         )}

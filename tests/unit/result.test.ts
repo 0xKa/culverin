@@ -193,6 +193,44 @@ describe("analysis result contract", () => {
     expect(other(rows(max - 1), max, 0, 1)).toBe(false);
     expect(other(rows(max + 1), max + 1, 0)).toBe(false);
   });
+  test("checks media files against the skipped count, their sizes, and their order", () => {
+    const row = { extension: ".png", files: 2, bytes: 10, lfsFiles: 0 };
+    const check = (rows: unknown, files = 3, bytes = 30) =>
+      validateResult({
+        ...result,
+        mediaFiles: rows,
+        coverage: {
+          ...result.coverage,
+          regularFiles: result.coverage.regularFiles + files,
+          skippedFiles: result.coverage.skippedFiles + files,
+          totalBytes: result.coverage.totalBytes + bytes,
+          skippedByReason: {
+            ...result.coverage.skippedByReason,
+            media_file: files,
+          },
+        },
+      });
+    const svg = { ...row, extension: ".svg", files: 1 };
+    expect(check([row, svg])).toBe(true);
+    expect(check([svg, row])).toBe(false);
+    expect(check([row])).toBe(false);
+    expect(check([], 0)).toBe(true);
+    expect(check(undefined, 0)).toBe(false);
+    const gif = { ...row, extension: ".gif" };
+    expect(check([gif, row], 4)).toBe(true);
+    expect(check([row, gif], 4)).toBe(false);
+    expect(check([row, row], 4)).toBe(false);
+    expect(check([{ ...row, bytes: 11 }, gif], 4)).toBe(true);
+    expect(check([gif, { ...row, bytes: 11 }], 4)).toBe(false);
+    expect(check([{ ...row, bytes: 10_000 }], 2)).toBe(false);
+    expect(check([{ ...row, files: 0 }], 0)).toBe(false);
+    expect(check([{ ...row, extension: "png" }], 2)).toBe(false);
+    expect(check([{ ...row, extra: true }], 2)).toBe(false);
+    expect(check([{ ...row, lfsFiles: 1 }], 2)).toBe(true);
+    expect(check([{ ...row, lfsFiles: 2 }], 2)).toBe(false);
+    expect(check([{ ...row, bytes: 0, lfsFiles: 2 }], 2)).toBe(true);
+    expect(check([{ ...row, bytes: 0, lfsFiles: 3 }], 2)).toBe(false);
+  });
   test("rejects broken sums, file attribution, and identity", () => {
     expect(
       validateResult({ ...result, totals: { ...result.totals, lines: 5 } }),
@@ -242,6 +280,7 @@ describe("analysis result contract", () => {
             excluded_by_rule: 0,
             unsupported_language: 0,
             binary_content: 0,
+            media_file: 0,
             oversized_source: 0,
             unsupported_notebook: 0,
           },

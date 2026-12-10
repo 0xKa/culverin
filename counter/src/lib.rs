@@ -6,8 +6,8 @@ mod wasm;
 
 pub use analyzer::CounterAnalyzer;
 pub use model::{
-    AnalysisResult, Classification, Counts, Coverage, Engine, LanguageCounts, OtherExtension,
-    OtherFiles, Totals,
+    AnalysisResult, Classification, Counts, Coverage, Engine, LanguageCounts, MediaExtension,
+    OtherExtension, OtherFiles, Totals,
 };
 pub use rules::Rules;
 pub use wasm::{Analyzer, counter_metadata, force_trap};

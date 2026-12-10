@@ -189,7 +189,7 @@ fn malformed_utf8_counts_exactly_and_bad_utf16_is_binary() {
     );
     assert_eq!(
         serde_json::to_value(&result).unwrap()["engine"]["wrapperVersion"],
-        json!("4")
+        json!("5")
     );
 }
 
@@ -701,4 +701,79 @@ fn other_files_are_grouped_by_extension() {
         ]
     );
     assert_eq!(rows.len(), 100);
+}
+
+#[test]
+fn media_files_are_grouped_by_extension_and_never_counted_as_lines() {
+    let mut analyzer = CounterAnalyzer::new(rules(&["private"])).unwrap();
+    let svg = b"<svg>\n<path d=\"M0 0\"/>\n</svg>\n";
+    let pointer = format!(
+        "version https://git-lfs.github.com/spec/v1\noid sha256:{}\nsize 123456\n",
+        "a".repeat(64)
+    );
+    for (path, bytes) in [
+        ("icons/a.svg", &svg[..]),
+        ("icons/B.SVG", svg),
+        ("a.png", &[0x89, b'P', b'N', b'G', 0]),
+        ("b.png", pointer.as_bytes()),
+        ("intro.mp4", pointer.as_bytes()),
+        ("font.woff2", b"wOF2"),
+    ] {
+        let found = analyzer.add_file(path, bytes).unwrap();
+        assert_eq!((found.kind, found.language), ("media_file", None), "{path}");
+    }
+    assert_eq!(
+        analyzer.add_file("private/a.svg", svg).unwrap().kind,
+        "excluded_by_rule"
+    );
+    assert_eq!(
+        analyzer.add_file("video.ts", b"let x = 1;\n").unwrap().kind,
+        "counted"
+    );
+    analyzer
+        .skip_file("huge.svg", b"<svg>", "media_file", 9_000_000)
+        .unwrap();
+    assert_eq!(
+        analyzer
+            .skip_file("huge.svg", b"<svg>", "oversized_source", 9_000_000)
+            .err()
+            .unwrap(),
+        "invalid skip reason"
+    );
+    assert_eq!(
+        analyzer
+            .skip_file("main.rs", b"fn ", "media_file", 3)
+            .err()
+            .unwrap(),
+        "invalid skip reason"
+    );
+    let result = analyzer.finish().unwrap();
+    assert_eq!(
+        result
+            .media_files
+            .iter()
+            .map(|x| (x.extension.as_str(), x.files, x.bytes, x.lfs_files))
+            .collect::<Vec<_>>(),
+        [
+            (".svg", 3, 9_000_000 + 2 * svg.len() as u64, 0),
+            (".png", 2, 5, 1),
+            (".woff2", 1, 4, 0),
+            (".mp4", 1, 0, 1),
+        ]
+    );
+    assert_eq!(result.coverage.skipped_by_reason["media_file"], 7);
+    assert_eq!(result.totals.files, 1);
+    assert_eq!(result.totals.counts.code, 1);
+    assert!(result.coverage.complete);
+}
+
+#[test]
+fn svg_is_the_only_media_extension_taken_from_a_language() {
+    for extension in crate::file::MEDIA_EXTENSIONS {
+        assert_eq!(
+            tokei::LanguageType::from_file_extension(&extension[1..]).is_some(),
+            *extension == ".svg",
+            "{extension}"
+        );
+    }
 }

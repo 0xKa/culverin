@@ -15,7 +15,7 @@ export async function result(
     engine: {
       name: "tokei",
       version: "15.0.0",
-      wrapperVersion: "4",
+      wrapperVersion: "5",
       rulesProfile: "source-v1",
       rulesVersion: "2",
       rulesHash: await effectiveRulesHash(defaultIgnore),
@@ -24,6 +24,7 @@ export async function result(
     totals: { files: 0, lines: 0, code: 0, comments: 0, blanks: 0 },
     languages: [],
     otherFiles: { files: 0, lines: 0, extensions: [], moreExtensions: 0 },
+    mediaFiles: [],
     coverage: {
       regularFiles: 0,
       countedFiles: 0,
@@ -34,6 +35,7 @@ export async function result(
         excluded_by_rule: 0,
         unsupported_language: 0,
         binary_content: 0,
+        media_file: 0,
         oversized_source: 0,
         unsupported_notebook: 0,
       },

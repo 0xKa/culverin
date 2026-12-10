@@ -73,7 +73,7 @@ export function ThemeSample() {
       name,
       value: count(code),
       share,
-      files: `${count(files)} files`,
+      detail: `${count(files)} files`,
     };
   });
 

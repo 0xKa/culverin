@@ -34,11 +34,12 @@ test("text rows use a subdued version of their own color", () => {
   expect(markdown.swatch).toBe(true);
 });
 
-test("other files stay neutral even when an extension looks like a language", () => {
-  for (const name of [".rs", "Rust", "No extension"])
-    expect(breakdownColor("other", name)).toEqual({
-      row: {},
-      swatch: false,
-      fill: "bg-control",
-    });
+test("other files and media stay neutral even when an extension looks like a language", () => {
+  for (const kind of ["other", "media"] as const)
+    for (const name of [".rs", "Rust", "No extension"])
+      expect(breakdownColor(kind, name)).toEqual({
+        row: {},
+        swatch: false,
+        fill: "bg-control",
+      });
 });

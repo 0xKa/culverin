@@ -7,6 +7,14 @@ use std::str::FromStr;
 
 pub(crate) const MAX_FILE: usize = 8 * 1024 * 1024;
 pub(crate) const MAX_OTHER_EXTENSIONS: usize = 100;
+pub(crate) const MEDIA_EXTENSIONS: &[&str] = &[
+    ".aac", ".aif", ".aiff", ".apng", ".avi", ".avif", ".bmp", ".cur", ".eot", ".flac", ".flv",
+    ".gif", ".heic", ".heif", ".icns", ".ico", ".jfif", ".jpeg", ".jpg", ".jxl", ".m4a", ".m4v",
+    ".mkv", ".mov", ".mp3", ".mp4", ".mpeg", ".mpg", ".oga", ".ogg", ".ogv", ".opus", ".otf",
+    ".png", ".svg", ".svgz", ".tif", ".tiff", ".ttc", ".ttf", ".wav", ".webm", ".webp", ".wma",
+    ".wmv", ".woff", ".woff2",
+];
+const MAX_LFS_POINTER: u64 = 1024;
 use tokei::{CodeStats, Config, LanguageType};
 
 pub(crate) fn language(path: &str, prefix: &[u8]) -> Option<LanguageType> {
@@ -237,6 +245,14 @@ pub(crate) fn other_extension(path: &str) -> String {
     }
 }
 
+pub(crate) fn is_media(path: &str) -> bool {
+    MEDIA_EXTENSIONS.contains(&other_extension(path).as_str())
+}
+
+pub(crate) fn is_lfs_pointer(prefix: &[u8], size: u64) -> bool {
+    size < MAX_LFS_POINTER && prefix.starts_with(b"version https://git-lfs.github.com/spec/v1\n")
+}
+
 fn add_text(
     rows: &mut BTreeMap<String, LanguageCounts>,
     kind: LanguageType,
@@ -284,6 +300,12 @@ pub(crate) fn classify_path(
     if rules.excludes(path) {
         return Ok(Classification {
             kind: "excluded_by_rule",
+            language: None,
+        });
+    }
+    if is_media(path) {
+        return Ok(Classification {
+            kind: "media_file",
             language: None,
         });
     }

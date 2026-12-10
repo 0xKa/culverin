@@ -30,6 +30,8 @@ test("tracks repository, busy state, result and details", () => {
     textRows: [],
     otherSummary: [],
     otherRows: [],
+    mediaSummary: [],
+    mediaRows: [],
     noLanguages: "No language totals.",
     coverage: "",
     oversizedFiles: [],

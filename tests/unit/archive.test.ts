@@ -143,6 +143,29 @@ describe("incremental tar parser", () => {
     expect(target.skippedSizes).toEqual([long.length, 4, 0, 302]);
   });
 
+  test("skips media bodies without scanning their lines", async () => {
+    const image = new Uint8Array(9 * 1024 * 1024).fill(120);
+    const target = {
+      ...sink(),
+      classify: (path: string) =>
+        path.endsWith(".svg") ? "media_file" : "counted",
+    };
+    await analyzeTar(
+      stream(
+        archive(
+          entry("repo/big.svg", image),
+          entry("repo/next.rs", encoder.encode("y")),
+        ),
+        65536,
+      ),
+      target,
+    );
+    expect(target.skipped).toEqual(["big.svg:media_file"]);
+    expect(target.skippedSizes).toEqual([image.length]);
+    expect(target.others).toEqual([]);
+    expect(target.counted).toEqual(["next.rs"]);
+  });
+
   test("accepts a real GitHub tarball", async () => {
     const compressed = readFileSync("tests/fixtures/github-hello-world.tar.gz");
     const decompressed = stream(compressed, 7).pipeThrough(

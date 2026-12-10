@@ -99,6 +99,7 @@ pub struct AnalysisResult {
     pub totals: Totals,
     pub languages: Vec<LanguageCounts>,
     pub other_files: OtherFiles,
+    pub media_files: Vec<MediaExtension>,
     pub coverage: Coverage,
 }
 
@@ -117,6 +118,15 @@ pub struct OtherFiles {
     pub lines: u64,
     pub extensions: Vec<OtherExtension>,
     pub more_extensions: u64,
+}
+
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct MediaExtension {
+    pub extension: String,
+    pub files: u64,
+    pub bytes: u64,
+    pub lfs_files: u64,
 }
 
 #[derive(Clone, Debug, Serialize)]

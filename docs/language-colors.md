@@ -4,7 +4,7 @@ The popup, saved-result dialogs, and the Appearance preview color each language 
 
 ## Rendering
 
-Code rows show a small marker beside the language name and a bar in the language's color. Text rows use the same hue with 40% of its chroma. Other files rows stay neutral, because their labels are file extensions rather than languages. A row's color depends only on the language name, so it does not change with rank, repository, or the other languages shown. Names, counts, percentages, accessible row labels, and tooltips are unchanged; the marker and bar are decorative.
+Code rows show a small marker beside the language name and a bar in the language's color. Text rows use the same hue with 40% of its chroma. Other files and Media rows stay neutral, because their labels are file extensions rather than languages. A row's color depends only on the language name, so it does not change with rank, repository, or the other languages shown. Names, counts, percentages, accessible row labels, and tooltips are unchanged; the marker and bar are decorative.
 
 `extension/src/appearance/language-palette.ts` looks up one base color per language and passes its OKLCH lightness, chroma, and hue to the row as `--language-l`, `--language-c`, and `--language-h`. `extension/src/ui/styles.css` clamps the lightness between `--language-min-l` and `--language-max-l`, which each theme and contrast mode sets, and keeps the chroma and hue. The bounds keep every bar at least 3:1 against its track and every swatch at least 3:1 against the page background, and 4.5:1 in high contrast:
 

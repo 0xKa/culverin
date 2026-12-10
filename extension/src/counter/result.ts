@@ -16,12 +16,19 @@ export type SkippedReason =
   | "excluded_by_rule"
   | "unsupported_language"
   | "binary_content"
+  | "media_file"
   | "oversized_source"
   | "unsupported_notebook";
 export type OtherExtension = {
   extension: string;
   files: number;
   lines: number;
+};
+export type MediaExtension = {
+  extension: string;
+  files: number;
+  bytes: number;
+  lfsFiles: number;
 };
 export type OversizedFile = { path: string; bytes: number };
 export type AnalysisResultV2 = {
@@ -45,6 +52,7 @@ export type AnalysisResultV2 = {
     extensions: OtherExtension[];
     moreExtensions: number;
   };
+  mediaFiles: MediaExtension[];
   coverage: {
     regularFiles: number;
     countedFiles: number;
@@ -62,6 +70,7 @@ const reasons: SkippedReason[] = [
   "excluded_by_rule",
   "unsupported_language",
   "binary_content",
+  "media_file",
   "oversized_source",
   "unsupported_notebook",
 ];
@@ -91,6 +100,7 @@ export function validateResult(value: unknown): value is AnalysisResultV2 {
       "totals",
       "languages",
       "otherFiles",
+      "mediaFiles",
       "coverage",
     ]) ||
     value.schemaVersion !== 2
@@ -103,6 +113,7 @@ export function validateResult(value: unknown): value is AnalysisResultV2 {
     totals,
     languages,
     otherFiles,
+    mediaFiles,
     coverage,
   } = value;
   if (
@@ -245,10 +256,59 @@ export function validateResult(value: unknown): value is AnalysisResultV2 {
     )
   )
     return false;
-  return validOtherFiles(
-    otherFiles,
-    (coverage.skippedByReason as Record<string, number>).unsupported_language!,
+  const skipped = coverage.skippedByReason as Record<SkippedReason, number>;
+  return (
+    validOtherFiles(otherFiles, skipped.unsupported_language) &&
+    validMediaFiles(
+      mediaFiles,
+      skipped.media_file,
+      coverage.totalBytes - coverage.analyzedBytes,
+    )
   );
+}
+
+function validMediaFiles(
+  value: unknown,
+  files: number,
+  bytes: number,
+): boolean {
+  if (!Array.isArray(value)) return false;
+  let previous: MediaExtension | undefined;
+  let totalFiles = 0;
+  let totalBytes = 0;
+  const extensions = new Set<string>();
+  for (const candidate of value as unknown[]) {
+    if (
+      !record(candidate) ||
+      !keys(candidate, ["extension", "files", "bytes", "lfsFiles"]) ||
+      typeof candidate.extension !== "string" ||
+      !/^\.[a-z0-9]{1,16}$/.test(candidate.extension) ||
+      extensions.has(candidate.extension) ||
+      !integer(candidate.files) ||
+      candidate.files === 0 ||
+      !integer(candidate.bytes) ||
+      !integer(candidate.lfsFiles) ||
+      candidate.lfsFiles > candidate.files ||
+      (candidate.lfsFiles === candidate.files && candidate.bytes !== 0)
+    )
+      return false;
+    const row = candidate as MediaExtension;
+    if (
+      previous &&
+      (previous.files < row.files ||
+        (previous.files === row.files &&
+          (previous.bytes < row.bytes ||
+            (previous.bytes === row.bytes &&
+              previous.extension >= row.extension))))
+    )
+      return false;
+    previous = row;
+    extensions.add(row.extension);
+    totalFiles += row.files;
+    totalBytes += row.bytes;
+    if (!integer(totalFiles) || !integer(totalBytes)) return false;
+  }
+  return totalFiles === files && totalBytes <= bytes;
 }
 
 function validOversizedFiles(

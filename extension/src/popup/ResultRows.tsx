@@ -30,7 +30,7 @@ function Rows({
                   {row.name}
                 </span>
                 <span className="text-muted shrink-0 text-2xs">
-                  {row.files}
+                  {row.detail}
                 </span>
                 <span className="ml-auto shrink-0 font-mono font-medium">
                   {row.value}

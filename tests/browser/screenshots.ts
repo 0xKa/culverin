@@ -35,6 +35,12 @@ const sources: [string, number, (index: number) => string][] = [
   ["NOTES.txt", 60, (i) => `Note ${i}`],
   ["data/sample.csv", 300, (i) => `${i},${i * 2}`],
   ["assets/logo.svg", 12, (i) => `<g id="g${i}"/>`],
+  ["assets/icon.svg", 9, (i) => `<g id="g${i}"/>`],
+  ["assets/mark.svg", 7, (i) => `<g id="g${i}"/>`],
+  ["assets/hero.png", 9000, (i) => `pixel ${i}`],
+  ["assets/photo.png", 14000, (i) => `pixel ${i}`],
+  ["assets/inter.woff2", 4000, (i) => `glyph ${i}`],
+  ["assets/demo.mp4", 90000, (i) => `frame ${i}`],
 ];
 
 const fullArchive = gzipSync(

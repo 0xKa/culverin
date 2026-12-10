@@ -22,7 +22,7 @@ const result: AnalysisResultV2 = {
   engine: {
     name: "tokei",
     version: "15.0.0",
-    wrapperVersion: "4",
+    wrapperVersion: "5",
     rulesProfile: "source-v1",
     rulesVersion: "2",
     rulesHash: "b".repeat(64),
@@ -56,6 +56,7 @@ const result: AnalysisResultV2 = {
     ],
     moreExtensions: 0,
   },
+  mediaFiles: [],
   coverage: {
     regularFiles: 5,
     countedFiles: 2,
@@ -66,6 +67,7 @@ const result: AnalysisResultV2 = {
       excluded_by_rule: 0,
       unsupported_language: 2,
       binary_content: 0,
+      media_file: 0,
       oversized_source: 1,
       unsupported_notebook: 0,
     },
@@ -116,7 +118,7 @@ test("formats repository and result details", () => {
       name: "TypeScript",
       value: "3",
       share: 100,
-      files: "1 file",
+      detail: "1 file",
     },
   ]);
   expect(view.textRows).toEqual([
@@ -125,7 +127,7 @@ test("formats repository and result details", () => {
       name: "Markdown",
       value: "4",
       share: 100,
-      files: "1 file",
+      detail: "1 file",
     },
   ]);
   expect(view.revision).toEqual({ name: "main", commit: false });
@@ -273,6 +275,57 @@ test("formats every result section without changing exact labels, shares, limits
   expect(JSON.stringify(source)).toBe(before);
 });
 
+test("lists media by files with sizes and keeps Git LFS files out of them", () => {
+  const source: AnalysisResultV2 = {
+    ...result,
+    mediaFiles: [
+      { extension: ".png", files: 1200, bytes: 2_097_152, lfsFiles: 0 },
+      { extension: ".svg", files: 299, bytes: 1024, lfsFiles: 9 },
+      { extension: ".mp4", files: 1, bytes: 0, lfsFiles: 1 },
+    ],
+    coverage: {
+      ...result.coverage,
+      regularFiles: 1505,
+      skippedFiles: 1503,
+      totalBytes: 3_000_000,
+      skippedByReason: {
+        ...result.coverage.skippedByReason,
+        media_file: 1500,
+      },
+    },
+  };
+  const view = resultView(source, resolution);
+  expect(view.mediaSummary).toEqual(["1,500 files", "2 MiB"]);
+  expect(view.mediaSummaryTitle).toBe(
+    "1,500 files, 2,098,176 bytes, not including 10 stored in Git LFS",
+  );
+  expect(
+    view.mediaRows.map((row) => [row.name, row.value, row.detail, row.share]),
+  ).toEqual([
+    [".png", "1,200", "2 MiB", 80],
+    [".svg", "299", "1 KiB", (299 / 1500) * 100],
+    [".mp4", "1", "Git LFS", (1 / 1500) * 100],
+  ]);
+  expect(view.mediaRows[1]?.label).toBe(
+    ".svg: 299 files (19.9% of media files), 1,024 bytes, not including 9 stored in Git LFS",
+  );
+  expect(view.fileTitle).toBe(
+    "All files at this commit, 1,504 counted: 2 as code or text, 2 as other files, 1,500 as media.",
+  );
+  expect(view.coverage).toBe("Counted 1,504 of 1,505 files.");
+  expect(view.notCounted).toEqual([{ text: "Not counted: 1 oversized." }]);
+  const compact = resultView(source, resolution, {
+    counts: "abbreviated",
+    sizes: "decimal",
+  });
+  expect(compact.mediaRows[0]).toMatchObject({
+    value: "1.2K",
+    detail: "2.1 MB",
+    label: view.mediaRows[0]?.label,
+  });
+  expect(resultView(result, resolution).mediaRows).toEqual([]);
+});
+
 test("orders languages by lines and retains all other file rows for display", () => {
   const row = (language: string, code: number, comments: number) => ({
     language,
@@ -333,6 +386,7 @@ test("handles zero lines and absent languages without invalid percentages", () =
         excluded_by_rule: 0,
         unsupported_language: 0,
         binary_content: 0,
+        media_file: 0,
         oversized_source: 0,
         unsupported_notebook: 0,
       },

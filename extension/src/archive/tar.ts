@@ -404,6 +404,7 @@ export async function analyzeTar(
             "excluded_by_rule",
             "unsupported_language",
             "binary_content",
+            "media_file",
           ].includes(classification)
         )
           throw new ArchiveError("counter_failed");

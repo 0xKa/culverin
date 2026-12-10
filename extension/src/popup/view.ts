@@ -1,4 +1,4 @@
-import type { AnalysisResultV2 } from "../counter/result";
+import type { AnalysisResultV2, MediaExtension } from "../counter/result";
 import { ARCHIVE_LIMITS } from "../archive/limits";
 import type { ResolutionEnvelope } from "../protocol/public";
 import { currentRemaining, type RateLimit } from "../github/rate-limit";
@@ -27,7 +27,7 @@ export type BreakdownRow = {
   name: string;
   value: string;
   share: number;
-  files: string;
+  detail: string;
 };
 
 export type StatView = {
@@ -65,6 +65,9 @@ export type ResultView = {
   otherSummary: string[];
   otherSummaryTitle?: string;
   otherRows: BreakdownRow[];
+  mediaSummary: string[];
+  mediaSummaryTitle?: string;
+  mediaRows: BreakdownRow[];
   noLanguages?: string;
   coverage: string;
   notCounted?: CoveragePart[];
@@ -96,7 +99,8 @@ function coverageText(
   const total = coverage.regularFiles.toLocaleString();
   if (coverage.regularFiles === 0) return { coverage: "No files to count." };
   const skipped = coverage.skippedByReason;
-  const counted = coverage.countedFiles + skipped.unsupported_language;
+  const counted =
+    coverage.countedFiles + skipped.unsupported_language + skipped.media_file;
   if (counted === coverage.regularFiles)
     return {
       coverage: `Counted all ${total} ${coverage.regularFiles === 1 ? "file" : "files"}.`,
@@ -196,7 +200,7 @@ export function resultView(
       name: row.language,
       value: count(row.code),
       share: percent,
-      files: fileCount(row.files),
+      detail: fileCount(row.files),
     };
   });
   const textRows = textLanguages.map((row): BreakdownRow => {
@@ -208,7 +212,7 @@ export function resultView(
       name: row.language,
       value: count(row.comments),
       share: percent,
-      files: fileCount(row.files),
+      detail: fileCount(row.files),
     };
   });
   const other = result.otherFiles;
@@ -220,7 +224,7 @@ export function resultView(
       name,
       value: count(lines),
       share: share(lines, other.lines),
-      files: fileCount(files),
+      detail: fileCount(files),
     };
   };
   const otherRows = other.extensions.map((row) =>
@@ -238,6 +242,37 @@ export function resultView(
         restFiles,
       ),
     );
+  const media = result.mediaFiles.reduce(
+    (sum, row) => ({
+      files: sum.files + row.files,
+      bytes: sum.bytes + row.bytes,
+      lfsFiles: sum.lfsFiles + row.lfsFiles,
+    }),
+    { files: 0, bytes: 0, lfsFiles: 0 },
+  );
+  const mediaSize = (row: Omit<MediaExtension, "extension">) =>
+    row.files > 0 && row.lfsFiles === row.files ? "Git LFS" : bytes(row.bytes);
+  const mediaTitle = (row: Omit<MediaExtension, "extension">) =>
+    `${exactBytes(row.bytes)}${row.lfsFiles > 0 ? `, not including ${row.lfsFiles.toLocaleString()} stored in Git LFS` : ""}`;
+  const mediaRows = result.mediaFiles.map((row): BreakdownRow => {
+    const percent = share(row.files, media.files);
+    const label = `${row.extension}: ${row.files.toLocaleString()} ${row.files === 1 ? "file" : "files"} (${percent.toFixed(1)}% of media files), ${mediaTitle(row)}`;
+    return {
+      label,
+      title: label,
+      name: row.extension,
+      value: count(row.files),
+      share: percent,
+      detail: mediaSize(row),
+    };
+  });
+  const countedParts = [
+    `${coverage.countedFiles.toLocaleString()} as code or text`,
+    ...(other.files > 0
+      ? [`${other.files.toLocaleString()} as other files`]
+      : []),
+    ...(media.files > 0 ? [`${media.files.toLocaleString()} as media`] : []),
+  ];
   const skipped = coverage.skippedByReason;
   const oversizedFiles = (coverage.oversizedFiles ?? []).map((file) => ({
     path: file.path,
@@ -255,7 +290,7 @@ export function resultView(
     codeTitle: exact(`${totals.code.toLocaleString()} code lines`),
     fileTotal: count(coverage.regularFiles),
     fileLabel: coverage.regularFiles === 1 ? "file" : "files",
-    fileTitle: `${formats.counts === "abbreviated" ? `${coverage.regularFiles.toLocaleString()} ${coverage.regularFiles === 1 ? "file" : "files"}. ` : ""}All files at this commit, ${other.files > 0 ? `${(coverage.countedFiles + other.files).toLocaleString()} counted: ${coverage.countedFiles.toLocaleString()} as code or text, ${other.files.toLocaleString()} as other files.` : `${coverage.countedFiles.toLocaleString()} counted as code or text.`}`,
+    fileTitle: `${formats.counts === "abbreviated" ? `${coverage.regularFiles.toLocaleString()} ${coverage.regularFiles === 1 ? "file" : "files"}. ` : ""}All files at this commit, ${countedParts.length > 1 ? `${(coverage.countedFiles + other.files + media.files).toLocaleString()} counted: ${countedParts.join(", ")}.` : `${coverage.countedFiles.toLocaleString()} counted as code or text.`}`,
     stats: [
       stat("Text lines", text, TEXT_LINES_TITLE, "text-lines"),
       stat(
@@ -303,6 +338,9 @@ export function resultView(
       `${other.lines.toLocaleString()} lines, ${other.files.toLocaleString()} files`,
     ),
     otherRows,
+    mediaSummary: [fileCount(media.files), mediaSize(media)],
+    mediaSummaryTitle: `${media.files.toLocaleString()} ${media.files === 1 ? "file" : "files"}, ${mediaTitle(media)}`,
+    mediaRows,
     noLanguages:
       result.languages.length === 0 ? "No language totals." : undefined,
     ...coverageText(coverage),

@@ -239,9 +239,24 @@ export async function resolveRepository(
   signal: AbortSignal,
   target?: RefTarget,
 ): Promise<RefResolution> {
-  const metadata = record(
-    await apiGet(fetcher, apiUrl(owner, name), token, signal),
-  );
+  const lookup = new AbortController();
+  const metadataRequest = apiGet(fetcher, apiUrl(owner, name), token, signal);
+  const headRequest = target
+    ? undefined
+    : apiGet(
+        fetcher,
+        apiUrl(owner, name, "/commits/HEAD"),
+        token,
+        AbortSignal.any([signal, lookup.signal]),
+      );
+  headRequest?.catch(() => undefined);
+  let metadata: Record<string, unknown> | undefined;
+  try {
+    metadata = record(await metadataRequest);
+  } catch (error) {
+    lookup.abort();
+    throw error;
+  }
   const canonicalOwner = record(metadata?.owner)?.login;
   const canonicalName = metadata?.name;
   const id = metadata?.id;
@@ -373,7 +388,9 @@ export async function resolveRepository(
       }
     if (!sha) throw new AcquisitionError("ref_unavailable");
   }
-  sha ??= shaOf(await apiGet(fetcher, commitUrl(branch), token, signal));
+  sha ??= shaOf(
+    await (headRequest ?? apiGet(fetcher, commitUrl(branch), token, signal)),
+  );
   return {
     repositoryId: String(id),
     owner: canonicalOwner,

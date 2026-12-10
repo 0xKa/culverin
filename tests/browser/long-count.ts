@@ -79,7 +79,7 @@ const server = Bun.serve({
           default_branch: "main",
           size: 1,
         });
-      if (url.pathname === "/repos/culverin/long-count/commits/main")
+      if (url.pathname === "/repos/culverin/long-count/commits/HEAD")
         return json({ sha });
       if (url.pathname === `/repos/culverin/long-count/tarball/${sha}`)
         return Response.redirect(

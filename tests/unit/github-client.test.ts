@@ -48,7 +48,7 @@ test("resolves canonical identity and SHA with bounded no-store requests", async
       ? response(metadata(), "https://api.github.com/repos/owner/canonical")
       : response(
           JSON.stringify({ sha }),
-          "https://api.github.com/repos/owner/canonical/commits/main",
+          "https://api.github.com/repos/owner/canonical/commits/HEAD",
         );
   }) as Fetcher;
   const result = await resolveRepository(
@@ -69,7 +69,7 @@ test("resolves canonical identity and SHA with bounded no-store requests", async
   });
   expect(requests.map((r) => r.url)).toEqual([
     "https://api.github.com/repos/Owner/old-name",
-    "https://api.github.com/repos/owner/canonical/commits/main",
+    "https://api.github.com/repos/Owner/old-name/commits/HEAD",
   ]);
   expect(
     requests.every(
@@ -307,7 +307,7 @@ test("keeps resolving when GitHub omits or malforms the repository size", async 
           )
         : response(
             JSON.stringify({ sha }),
-            "https://api.github.com/repos/owner/canonical/commits/main",
+            "https://api.github.com/repos/owner/canonical/commits/HEAD",
           )) as Fetcher;
     const result = await resolveRepository(
       fetcher,
@@ -318,6 +318,52 @@ test("keeps resolving when GitHub omits or malforms the repository size", async 
     );
     expect(result.sizeKb).toBeNull();
   }
+});
+
+test("looks up the latest commit while metadata is pending", async () => {
+  const metadataReply = Promise.withResolvers<Response>();
+  const requests: string[] = [];
+  const fetcher = (async (url: string) => {
+    requests.push(url);
+    return url.endsWith("/commits/HEAD")
+      ? response(JSON.stringify({ sha }), url)
+      : metadataReply.promise;
+  }) as Fetcher;
+  const resolving = resolveRepository(
+    fetcher,
+    "owner",
+    "canonical",
+    undefined,
+    controller.signal,
+  );
+  expect(requests).toEqual([
+    "https://api.github.com/repos/owner/canonical",
+    "https://api.github.com/repos/owner/canonical/commits/HEAD",
+  ]);
+  metadataReply.resolve(
+    response(metadata(), "https://api.github.com/repos/owner/canonical"),
+  );
+  expect((await resolving).sha).toBe(sha);
+});
+
+test("a metadata failure is reported and stops the commit lookup", async () => {
+  let lookup: AbortSignal | undefined;
+  const fetcher = (async (url: string, init: RequestInit) => {
+    if (!url.endsWith("/commits/HEAD")) return response("", url, 404);
+    lookup = init.signal!;
+    return response("", url, 500);
+  }) as Fetcher;
+  await expect(
+    resolveRepository(
+      fetcher,
+      "owner",
+      "canonical",
+      undefined,
+      controller.signal,
+    ),
+  ).rejects.toMatchObject({ code: "repository_unavailable" });
+  expect(lookup?.aborted).toBe(true);
+  expect(controller.signal.aborted).toBe(false);
 });
 
 test("rejects invalid repository components and oversized metadata", async () => {
@@ -366,7 +412,7 @@ test("classifies empty repository and rejects malformed commit", async () => {
       ? response(metadata(), "https://api.github.com/repos/owner/canonical")
       : response(
           JSON.stringify({ sha: "branch" }),
-          "https://api.github.com/repos/owner/canonical/commits/main",
+          "https://api.github.com/repos/owner/canonical/commits/HEAD",
         );
   }) as Fetcher;
   expect(

@@ -130,9 +130,10 @@ function fixture() {
       Object.defineProperty(response, "url", { value: url });
       return response;
     }
-    const ref = url.includes("/commits/")
+    const named = url.includes("/commits/")
       ? decodeURIComponent(url.split("/commits/")[1]!)
       : undefined;
+    const ref = named === "HEAD" ? "main" : named;
     if (
       ref !== undefined &&
       ref !== "main" &&

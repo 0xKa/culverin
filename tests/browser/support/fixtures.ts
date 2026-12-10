@@ -66,7 +66,7 @@ sync();
             "x-ratelimit-reset": String(Math.floor(Date.now() / 1000) + 3600),
           },
         });
-      if (url.pathname.endsWith(`/commits/main`)) {
+      if (/\/commits\/(?:HEAD|main)$/.test(url.pathname)) {
         return route.fulfill({
           status: 200,
           contentType: "application/json",
@@ -144,7 +144,7 @@ sync();
         status: 200,
         contentType: "application/json",
         body: JSON.stringify(
-          url.pathname.endsWith("/commits/main")
+          /\/commits\/(?:HEAD|main)$/.test(url.pathname)
             ? { sha: publicSha }
             : {
                 id: 2,

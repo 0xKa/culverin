@@ -11,7 +11,7 @@ if [[ "$(wasm-bindgen --version)" != 'wasm-bindgen 0.2.128' ]]; then
   exit 1
 fi
 
-cargo build --locked --release --target wasm32-unknown-unknown -p culverin-counter
+RUSTFLAGS='-C target-feature=+simd128' cargo build --locked --release --target wasm32-unknown-unknown -p culverin-counter
 mkdir -p extension/src/wasm/generated
 wasm-bindgen --target web --out-dir extension/src/wasm/generated \
   target/wasm32-unknown-unknown/release/culverin_counter.wasm

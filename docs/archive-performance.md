@@ -21,6 +21,30 @@ Chromium 153.0.8010.12 completed the following synthetic workloads after increas
 
 These workloads returned exact totals with complete coverage. Individual 32 and 64 MiB source files remained skipped with partial coverage under the 8 MiB file policy. Worker JavaScript heap samples were unavailable in this browser, so the measurements establish no JavaScript or total browser-memory ceiling. The browser smoke test also completed an archive arriving over approximately 30 seconds and verified prompt worker cancellation and recovery. With the limits of this version, 2 GiB of source in 8 MiB files completed on 2026-10-17 in 9.0 seconds with 9.7 MiB of sampled WASM linear memory, and in 8.4 seconds with `--throttle`.
 
+## Counter speed
+
+The counter is built with `opt-level = 3` and WASM SIMD (`simd128`), which every Chrome version the extension supports provides, and with the [patched Tokei](result-semantics.md#browser-dependency). Before, it was built for size with unmodified Tokei 15.0.0. The module grew from 1.34 to 1.54 MiB.
+
+GitHub archives of three repositories were decompressed, parsed, and counted in one worker on 2026-12-10, in Chromium 153.0.8010.12, from a local copy so the times exclude the download. Each time is the median of three runs, and both builds returned the same code totals:
+
+| Repository       | Unpacked | Before      | After       |
+| ---------------- | -------- | ----------- | ----------- |
+| facebook/react   | 45 MiB   | 0.7 seconds | 0.4 seconds |
+| microsoft/vscode | 380 MiB  | 6.0 seconds | 2.3 seconds |
+| nodejs/node      | 750 MiB  | 8.9 seconds | 4.3 seconds |
+
+The synthetic workloads ran once each through the built extension with either counter on the same day:
+
+| Workload                          | Before      | After       |
+| --------------------------------- | ----------- | ----------- |
+| 256 MiB of source in 8 MiB files  | 1.0 seconds | 0.8 seconds |
+| 1 GiB of source in 8 MiB files    | 3.7 seconds | 2.7 seconds |
+| 2 GiB of source in 8 MiB files    | 7.6 seconds | 5.4 seconds |
+| 100,000 source files of 128 bytes | 3.7 seconds | 2.2 seconds |
+| 1 GiB of excluded content         | 0.7 seconds | 0.6 seconds |
+
+Downloading the same vscode archive took 13 to 28 seconds on a connection of about 7 MB per second, so on ordinary connections the download, not the counter, sets the time of a count.
+
 ## Chunk transport
 
 The incompressible case downloads 240 MiB from a packaged file, so its speed is bounded by moving bytes from the service worker to the analysis worker rather than by the network. Measured on Chromium 153.0.8010.12 on 2026-10-17:

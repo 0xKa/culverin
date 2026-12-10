@@ -4,11 +4,15 @@ User-facing changes for each Culverin release. Newest first.
 
 ## Unreleased
 
-- Counts downloaded source about twice as fast, which shortens counts of large repositories on fast connections.
-- Starts counting a repository's default branch sooner after you select Analyze.
-- Counts repositories whose Markdown files contain very long lines. One such line could take minutes to count or make the whole count fail.
+None
+
+## 1.6.0 - 2026-12-11
+
 - Adds a Media section to the popup's Analysis details that lists images, video, audio, and fonts by type, with how many there are and their total size. Files stored in Git LFS are counted without a size.
 - Stops counting SVG files as code. Repositories with SVG files show fewer code lines than before.
+- Counts source about twice as fast once it is downloaded. Large repositories finish sooner on fast connections.
+- Starts counting a repository's default branch sooner after you select Analyze.
+- Counts repositories whose Markdown files contain very long lines. One such line could take minutes to count or make the whole count fail.
 - Discards results saved by earlier versions, because they don't include media files. Analyze a repository again to see its count.
 
 ## 1.5.0 - 2026-11-05

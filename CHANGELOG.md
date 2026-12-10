@@ -4,6 +4,7 @@ User-facing changes for each Culverin release. Newest first.
 
 ## Unreleased
 
+- Counts repositories whose Markdown files contain very long lines. One such line could take minutes to count or make the whole count fail.
 - Adds a Media section to the popup's Analysis details that lists images, video, audio, and fonts by type, with how many there are and their total size. Files stored in Git LFS are counted without a size.
 - Stops counting SVG files as code. Repositories with SVG files show fewer code lines than before.
 - Discards results saved by earlier versions, because they don't include media files. Analyze a repository again to see its count.

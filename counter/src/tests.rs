@@ -154,6 +154,46 @@ fn counts_multiline_embedded_blocks_once() {
 }
 
 #[test]
+fn long_markdown_lines_with_code_fences_count_promptly() {
+    let text = format!(
+        "```unknown {}\n```rust\nfn main() {{}}\n```\n",
+        "a".repeat(1024 * 1024)
+    );
+    let mut analyzer = CounterAnalyzer::new(rules(&[])).unwrap();
+    analyzer.add_file("long.md", text.as_bytes()).unwrap();
+    let result = analyzer.finish().unwrap();
+    assert_eq!(result.totals.counts.lines, 4);
+    assert_eq!(result.totals.counts.comments, 3);
+    assert_eq!(result.totals.counts.code, 1);
+    let rust = result
+        .languages
+        .iter()
+        .find(|row| row.language == "Rust")
+        .unwrap();
+    assert_eq!(rust.counts.code, 1);
+}
+
+#[test]
+fn html_script_after_an_escaped_quote_counts_as_embedded_code() {
+    let text = b"<p title=\"\n\\\"<script type=\"module\">\nlet x = 1;\n</script>\n";
+    let mut analyzer = CounterAnalyzer::new(rules(&[])).unwrap();
+    analyzer.add_file("index.html", text).unwrap();
+    let result = analyzer.finish().unwrap();
+    assert_eq!(result.totals.counts.lines, 4);
+    let lines = |language: &str| {
+        result
+            .languages
+            .iter()
+            .find(|row| row.language == language)
+            .unwrap()
+            .counts
+            .lines
+    };
+    assert_eq!(lines("HTML"), 2);
+    assert_eq!(lines("JavaScript"), 2);
+}
+
+#[test]
 fn malformed_utf8_counts_exactly_and_bad_utf16_is_binary() {
     let mut analyzer = CounterAnalyzer::new(rules(&[])).unwrap();
     analyzer

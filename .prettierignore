@@ -3,6 +3,7 @@ Cargo.lock
 .*/
 extension/src/wasm/generated/
 extension/dist/
+patches/tokei/
 dist/
 target/
 todo.md

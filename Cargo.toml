@@ -11,3 +11,4 @@ panic = "abort"
 
 [patch.crates-io]
 home = { path = "patches/home" }
+tokei = { path = "patches/tokei" }
